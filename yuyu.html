@@ -224,25 +224,39 @@ function draw() {
       ctx.stroke();
       ctx.restore();
 
-      // 圓點（若開啟）
+      // 圓點（若開啟）— 更明顯
       if (showDots) {
-        const r = size * 0.8;
+        const r = Math.max(size * 1.4, 6);
+        // 正向圓點
         ctx.save();
         ctx.translate(cx, cy);
         ctx.rotate(a);
-        ctx.fillStyle = color;
+        // 外圈描邊讓圓點更突出
+        ctx.beginPath();
+        ctx.arc(dx, dy, r + 1.5, 0, Math.PI * 2);
+        ctx.strokeStyle = 'rgba(255,255,255,0.85)';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        // 實心圓點
         ctx.beginPath();
         ctx.arc(dx, dy, r, 0, Math.PI * 2);
+        ctx.fillStyle = color;
         ctx.fill();
         ctx.restore();
 
+        // 鏡像圓點
         ctx.save();
         ctx.translate(cx, cy);
         ctx.rotate(a);
         ctx.scale(-1, 1);
-        ctx.fillStyle = color;
+        ctx.beginPath();
+        ctx.arc(dx, dy, r + 1.5, 0, Math.PI * 2);
+        ctx.strokeStyle = 'rgba(255,255,255,0.85)';
+        ctx.lineWidth = 2;
+        ctx.stroke();
         ctx.beginPath();
         ctx.arc(dx, dy, r, 0, Math.PI * 2);
+        ctx.fillStyle = color;
         ctx.fill();
         ctx.restore();
       }
