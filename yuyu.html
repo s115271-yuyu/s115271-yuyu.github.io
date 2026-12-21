@@ -37,10 +37,6 @@
     align-items: center;
     gap: 6px;
   }
-  .controls input[type="range"] {
-    width: 80px;
-    accent-color: #6cf;
-  }
   .controls input[type="color"] {
     width: 32px;
     height: 24px;
@@ -183,11 +179,13 @@ function draw() {
     const segs = parseInt(segmentsInput.value);
     const size = parseInt(sizeInput.value);
 
+    // 計算相對於中心的位置
     const dx = mouseX - cx;
     const dy = mouseY - cy;
     const dist = Math.hypot(dx, dy);
     const angle = Math.atan2(dy, dx);
 
+    // 顏色
     if (rainbow) {
       hue = (hue + 1.5) % 360;
     }
@@ -199,9 +197,11 @@ function draw() {
     ctx.lineJoin = 'round';
     ctx.lineWidth = size * (0.5 + Math.min(dist / 300, 1));
 
+    // 在每個對稱扇形中繪製
     for (let i = 0; i < segs; i++) {
       const a = (Math.PI * 2 / segs) * i;
       
+      // 正向線條
       ctx.save();
       ctx.translate(cx, cy);
       ctx.rotate(a);
@@ -212,6 +212,7 @@ function draw() {
       ctx.stroke();
       ctx.restore();
 
+      // 鏡像線條
       ctx.save();
       ctx.translate(cx, cy);
       ctx.rotate(a);
@@ -223,6 +224,7 @@ function draw() {
       ctx.stroke();
       ctx.restore();
 
+      // 圓點（若開啟）
       if (showDots) {
         const r = size * 0.8;
         ctx.save();
@@ -253,6 +255,7 @@ function draw() {
   requestAnimationFrame(draw);
 }
 
+// 初始背景
 ctx.fillStyle = '#0a0a0a';
 ctx.fillRect(0, 0, width, height);
 
