@@ -8,3 +8,265 @@
         <h1>hello world 123</h1>
     </body>
 </html>
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>萬花筒</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    background: #0a0a0a;
+    overflow: hidden;
+    font-family: system-ui, -apple-system, sans-serif;
+    color: #fff;
+  }
+  canvas {
+    display: block;
+    cursor: crosshair;
+  }
+  .controls {
+    position: fixed;
+    bottom: 20px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(0,0,0,0.7);
+    backdrop-filter: blur(8px);
+    padding: 12px 20px;
+    border-radius: 40px;
+    display: flex;
+    gap: 16px;
+    align-items: center;
+    font-size: 14px;
+    z-index: 10;
+    border: 1px solid rgba(255,255,255,0.1);
+  }
+  .controls label {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .controls input[type="range"] {
+    width: 80px;
+    accent-color: #6cf;
+  }
+  .controls input[type="color"] {
+    width: 32px;
+    height: 24px;
+    border: none;
+    background: none;
+    cursor: pointer;
+    padding: 0;
+  }
+  .controls input[type="color"]::-webkit-color-swatch-wrapper {
+    padding: 0;
+  }
+  .controls input[type="color"]::-webkit-color-swatch {
+    border: 1px solid rgba(255,255,255,0.3);
+    border-radius: 4px;
+  }
+  .controls button {
+    background: #333;
+    color: #fff;
+    border: none;
+    padding: 6px 14px;
+    border-radius: 20px;
+    cursor: pointer;
+    font-size: 13px;
+  }
+  .controls button:hover { background: #444; }
+  .title {
+    position: fixed;
+    top: 16px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 18px;
+    font-weight: 500;
+    opacity: 0.8;
+    pointer-events: none;
+    z-index: 10;
+  }
+</style>
+</head>
+<body>
+<div class="title">移動滑鼠或手指，創造對稱圖案</div>
+<canvas id="kaleido"></canvas>
+
+<div class="controls">
+  <label>對稱數 <input type="range" id="segments" min="4" max="16" value="8"></label>
+  <label>線寬 <input type="range" id="size" min="1" max="20" value="4"></label>
+  <label>自訂顏色 <input type="color" id="customColor" value="#66ccff"></label>
+  <button id="dots">加入圓點</button>
+  <button id="clear">清除</button>
+  <button id="colorMode">彩虹</button>
+</div>
+
+<script>
+const canvas = document.getElementById('kaleido');
+const ctx = canvas.getContext('2d');
+const segmentsInput = document.getElementById('segments');
+const sizeInput = document.getElementById('size');
+const customColorInput = document.getElementById('customColor');
+const dotsBtn = document.getElementById('dots');
+const clearBtn = document.getElementById('clear');
+const colorModeBtn = document.getElementById('colorMode');
+
+let width, height, cx, cy;
+let mouseX = 0, mouseY = 0;
+let prevX = 0, prevY = 0;
+let isDrawing = false;
+let hue = 0;
+let rainbow = true;
+let showDots = false;
+let lastTime = 0;
+
+function resize() {
+  width = canvas.width = window.innerWidth;
+  height = canvas.height = window.innerHeight;
+  cx = width / 2;
+  cy = height / 2;
+}
+window.addEventListener('resize', resize);
+resize();
+
+function getPos(e) {
+  const rect = canvas.getBoundingClientRect();
+  const x = (e.touches ? e.touches[0].clientX : e.clientX) - rect.left;
+  const y = (e.touches ? e.touches[0].clientY : e.clientY) - rect.top;
+  return { x, y };
+}
+
+canvas.addEventListener('mousedown', e => {
+  isDrawing = true;
+  const p = getPos(e);
+  prevX = p.x;
+  prevY = p.y;
+});
+canvas.addEventListener('mousemove', e => {
+  if (!isDrawing && e.buttons !== 1) return;
+  const p = getPos(e);
+  mouseX = p.x;
+  mouseY = p.y;
+});
+canvas.addEventListener('mouseup', () => isDrawing = false);
+canvas.addEventListener('mouseleave', () => isDrawing = false);
+
+canvas.addEventListener('touchstart', e => {
+  e.preventDefault();
+  isDrawing = true;
+  const p = getPos(e);
+  prevX = p.x;
+  prevY = p.y;
+}, { passive: false });
+canvas.addEventListener('touchmove', e => {
+  e.preventDefault();
+  const p = getPos(e);
+  mouseX = p.x;
+  mouseY = p.y;
+}, { passive: false });
+canvas.addEventListener('touchend', () => isDrawing = false);
+
+clearBtn.addEventListener('click', () => {
+  ctx.fillStyle = '#0a0a0a';
+  ctx.fillRect(0, 0, width, height);
+});
+
+colorModeBtn.addEventListener('click', () => {
+  rainbow = !rainbow;
+  colorModeBtn.textContent = rainbow ? '彩虹' : '自訂';
+});
+
+dotsBtn.addEventListener('click', () => {
+  showDots = !showDots;
+  dotsBtn.textContent = showDots ? '關閉圓點' : '加入圓點';
+  dotsBtn.style.background = showDots ? '#6cf' : '#333';
+  dotsBtn.style.color = showDots ? '#000' : '#fff';
+});
+
+function draw() {
+  const now = performance.now();
+  const dt = Math.min((now - lastTime) / 16, 2);
+  lastTime = now;
+
+  if (isDrawing || (mouseX !== prevX || mouseY !== prevY)) {
+    const segs = parseInt(segmentsInput.value);
+    const size = parseInt(sizeInput.value);
+
+    const dx = mouseX - cx;
+    const dy = mouseY - cy;
+    const dist = Math.hypot(dx, dy);
+    const angle = Math.atan2(dy, dx);
+
+    if (rainbow) {
+      hue = (hue + 1.5) % 360;
+    }
+    const color = rainbow 
+      ? `hsl(${hue}, 80%, 60%)` 
+      : customColorInput.value;
+
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.lineWidth = size * (0.5 + Math.min(dist / 300, 1));
+
+    for (let i = 0; i < segs; i++) {
+      const a = (Math.PI * 2 / segs) * i;
+      
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate(a);
+      ctx.beginPath();
+      ctx.moveTo(prevX - cx, prevY - cy);
+      ctx.lineTo(dx, dy);
+      ctx.strokeStyle = color;
+      ctx.stroke();
+      ctx.restore();
+
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate(a);
+      ctx.scale(-1, 1);
+      ctx.beginPath();
+      ctx.moveTo(prevX - cx, prevY - cy);
+      ctx.lineTo(dx, dy);
+      ctx.strokeStyle = color;
+      ctx.stroke();
+      ctx.restore();
+
+      if (showDots) {
+        const r = size * 0.8;
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.rotate(a);
+        ctx.fillStyle = color;
+        ctx.beginPath();
+        ctx.arc(dx, dy, r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.rotate(a);
+        ctx.scale(-1, 1);
+        ctx.fillStyle = color;
+        ctx.beginPath();
+        ctx.arc(dx, dy, r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+    }
+
+    prevX = mouseX;
+    prevY = mouseY;
+  }
+
+  requestAnimationFrame(draw);
+}
+
+ctx.fillStyle = '#0a0a0a';
+ctx.fillRect(0, 0, width, height);
+
+requestAnimationFrame(draw);
+</script>
+</body>
+</html>
